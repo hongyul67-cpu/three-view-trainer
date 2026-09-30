@@ -80,6 +80,11 @@
   .explain{background:rgba(91,200,222,.09);border-left:3px solid var(--link);border-radius:0 8px 8px 0;
            padding:10px 13px;margin-top:11px;font-size:.87rem;color:var(--text-dim);line-height:1.6}
   .explain b{color:var(--link)}
+  /* 원리 그림 (figs.js · links/fig.js, 2026-09-30 그림02) */
+  .learnfigs{margin-top:14px}
+  .learnfigs > summary{cursor:pointer;font-weight:800;color:var(--text);padding:6px 2px;font-size:.95rem}
+  .learnfigs .fig-gallery{margin-top:10px}
+  .learnfigs figure.fig figcaption{color:var(--text-dim)}
 
   .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.76rem;color:var(--text-dim);margin-top:9px;align-items:center}
   .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -165,6 +170,11 @@
       </div>
 
       <div class="explain" id="learnExplain"></div>
+      <!-- 원리 그림 3장 — 아래 스크립트가 figs.js 로 채운다. figs.js 를 못 불러오면 통째로 숨는다 -->
+      <details class="learnfigs hidden" id="learnFigs" open>
+        <summary>🖼️ 그림으로 원리 보기 — 각법 · 치수 · 숨은선</summary>
+        <div id="learnFigsBody"></div>
+      </details>
     </div>
   </section>
 
@@ -1006,6 +1016,19 @@ document.getElementById("openBoard").onclick = function(){
 <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
 <!-- 수업 슬라이드 — 원고(lesson.js)는 이 저장소 것, 화면(board-pro.js)은 links 의 공용 파일이다.
      저장소마다 사본을 두지 않는다. 뷰어를 고칠 일이 생기면 links 저장소에서 고친다. -->
+<!-- 그림 — 그리는 도구(fig.js)는 links 의 공용 파일, 그림 모음(figs.js)은 이 저장소 것 -->
+<script src="https://hongyul67-cpu.github.io/links/fig.js"></script>
+<script src="figs.js"></script>
+<script>
+(function(){
+  var box=document.getElementById('learnFigs');
+  if(!box || !window.FIG || !window.FIGS) return;
+  var keys=Object.keys(FIGS);
+  if(!keys.length) return;
+  document.getElementById('learnFigsBody').innerHTML=FIG.gallery(keys);
+  box.classList.remove('hidden');
+})();
+</script>
 <script src="lesson.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/board-pro.js"></script>
 </body>
