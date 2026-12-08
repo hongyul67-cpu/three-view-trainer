@@ -481,10 +481,16 @@ function drawLayout(cv,S,method,opt){
   opt=opt||{};
   const {c,w,h}=fit(cv);
   const F=project(S,"front"), T=project(S,"top"), R=project(S,"right");
-  const gap=1.15;                                   // 뷰 사이 간격(칸 단위)
-  const cols=S.w+gap+S.d, rows=S.d+gap+S.h;
-  const pad=44;
-  const s=Math.max(6,Math.min((w-pad*2)/cols,(h-pad*2)/rows));
+  /* 둘레 여백 · 뷰 사이 간격 — 예전엔 여백 44px 고정이라 수업 슬라이드를 다 열어 그림 칸이 114px 로 줄면
+     도면이 한 칸 6px 로 쪼그라들고 뷰 이름(11px)이 간격(7px)에 겹쳤다(2026-12-08 검수).
+     작은 칸에서만 여백을 줄이고(최소 18 — 위쪽 이름 자리), 간격은 이름이 들어갈 18px 이상으로. 큰 칸은 예전과 같다. */
+  const pad=Math.max(18,Math.min(44,Math.round(Math.min(w,h)*0.17)));
+  let gap=1.15, cols, rows, s;                      // gap = 뷰 사이 간격(칸 단위)
+  for(let k=0;k<2;k++){
+    cols=S.w+gap+S.d; rows=S.d+gap+S.h;
+    s=Math.max(6,Math.min((w-pad*2)/cols,(h-pad*2)/rows));
+    if(gap*s>=18) break; gap=18/s;
+  }
   const totW=cols*s, totH=rows*s;
   const bx=(w-totW)/2, by=(h-totH)/2;
 
