@@ -8,11 +8,11 @@
 <title>3면도 트레이너 — 정투상 도형 실습</title>
 <style>
   :root{
-    --bg:#0b2540; --bg-deep:#081b30; --panel:#123459; --panel-light:#1c4474;
-    --text:#eaf4ff; --text-dim:#9fc1e0; --accent:#ffb454;
-    --correct:#5fd86f; --wrong:#ff6b6b; --grid:rgba(234,244,255,0.06);
-    --paper:#f4efe0; --ink:#1c3247; --material:#e7dec6; --hidden:#7f93a8;
-    --link:#5bc8de;
+    --bg:#f6f7fb; --bg-deep:#eef1f7; --panel:#ffffff; --panel-light:#f3f5fa;
+    --text:#2b2f3a; --text-dim:#5f667a; --accent:#4a7dff;
+    --correct:#2c9a3f; --wrong:#e0405a; --grid:transparent;
+    --paper:#fffdf8; --ink:#1c3247; --material:#e7dec6; --hidden:#7f93a8;
+    --link:#0e7490;
   }
   *{box-sizing:border-box}
   body{
@@ -27,13 +27,13 @@
   .eyebrow{font-size:.74rem;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;font-weight:700;margin-bottom:6px}
   h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:.02em}
   .subtitle{color:var(--text-dim);font-size:.94rem;margin-bottom:16px;line-height:1.5}
-  .panel{background:var(--panel);border:1px solid rgba(234,244,255,.12);border-radius:14px;padding:20px;margin-bottom:16px}
+  .panel{background:var(--panel);border:1px solid rgba(43,47,58,.12);border-radius:14px;padding:20px;margin-bottom:16px}
 
   .tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
-  .tab{flex:1 1 128px;background:transparent;border:1px solid rgba(234,244,255,.22);color:var(--text-dim);
+  .tab{flex:1 1 128px;background:transparent;border:1px solid rgba(43,47,58,.22);color:var(--text-dim);
        padding:11px 8px;border-radius:9px;cursor:pointer;font-size:.86rem;font-weight:700;font-family:inherit;transition:.15s}
   .tab:hover{border-color:var(--accent);color:var(--text)}
-  .tab[aria-pressed="true"]{background:var(--accent);color:#1a1306;border-color:var(--accent)}
+  .tab[aria-pressed="true"]{background:var(--accent);color:#ffffff;border-color:var(--accent)}
 
   .paperwrap{background:var(--paper);border-radius:12px;padding:14px 12px 12px;position:relative}
   .paperwrap .cap{position:absolute;top:9px;left:13px;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.1em;color:#5b7286}
@@ -41,20 +41,20 @@
   #layoutCv{height:340px}
   @media(max-width:560px){#layoutCv{height:290px}}
 
-  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#0f2032;border:1px solid rgba(234,244,255,.14);
+  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#f3f5fa;border:1px solid rgba(43,47,58,.14);
        border-radius:10px;padding:9px 11px;margin-bottom:12px}
   .row .lab{font-size:.72rem;color:var(--text-dim);letter-spacing:.08em;flex:none}
   .seg{display:flex;gap:5px}
-  .segBtn{background:transparent;border:1px solid rgba(234,244,255,.24);color:var(--text);padding:8px 12px;
+  .segBtn{background:transparent;border:1px solid rgba(43,47,58,.24);color:var(--text);padding:8px 12px;
           border-radius:7px;cursor:pointer;font-weight:700;font-size:.8rem;font-family:inherit}
-  .segBtn[aria-pressed="true"]{background:var(--link);color:#04121c;border-color:var(--link)}
+  .segBtn[aria-pressed="true"]{background:var(--link);color:#ffffff;border-color:var(--link)}
   .hintline{flex-basis:100%;font-size:.78rem;color:var(--text-dim);line-height:1.45}
   .hintline b{color:var(--accent)}
 
-  .btn{appearance:none;border:none;border-radius:10px;background:var(--accent);color:#1a1306;font-weight:800;
+  .btn{appearance:none;border:none;border-radius:10px;background:var(--accent);color:#ffffff;font-weight:800;
        font-size:.95rem;padding:13px 20px;cursor:pointer;min-height:50px;font-family:inherit}
   .btn:hover{filter:brightness(1.07)}
-  .btn.ghost{background:transparent;border:1px solid rgba(234,244,255,.3);color:var(--text)}
+  .btn.ghost{background:transparent;border:1px solid rgba(43,47,58,.3);color:var(--text)}
   .btn:disabled{opacity:.4;cursor:not-allowed}
   .btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 
@@ -67,7 +67,7 @@
   .choice .num{font-size:.76rem;font-weight:800;color:#5b7286;align-self:flex-start;margin-left:4px}
   .choice canvas{width:100%;height:118px}
   .choice:hover:not(:disabled){border-color:var(--link)}
-  .choice.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,180,84,.3)}
+  .choice.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,125,255,.3)}
   .choice.correct{border-color:var(--correct);background:#e3f5ec}
   .choice.wrong{border-color:var(--wrong);background:#fbecea}
   .choice:disabled{cursor:default}
@@ -77,7 +77,7 @@
   .pill{background:var(--panel-light);border-radius:20px;padding:4px 13px;font-size:.82rem;color:var(--accent);font-weight:800}
   .toast{font-size:.93rem;font-weight:700;min-height:22px;margin-top:10px;line-height:1.5}
   .toast.ok{color:var(--correct)} .toast.no{color:var(--wrong)} .toast.go{color:var(--accent)}
-  .explain{background:rgba(91,200,222,.09);border-left:3px solid var(--link);border-radius:0 8px 8px 0;
+  .explain{background:rgba(14,116,144,.09);border-left:3px solid var(--link);border-radius:0 8px 8px 0;
            padding:10px 13px;margin-top:11px;font-size:.87rem;color:var(--text-dim);line-height:1.6}
   .explain b{color:var(--link)}
   /* 원리 그림 (figs.js · links/fig.js, 2026-09-30 그림02) */
@@ -105,10 +105,25 @@
   }
   .hidden{display:none !important}
   .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .links a{color:var(--link);text-decoration:none;font-size:.83rem;border:1px solid rgba(91,200,222,.4);
+  .links a{color:var(--link);text-decoration:none;font-size:.83rem;border:1px solid rgba(14,116,144,.4);
            padding:7px 12px;border-radius:8px}
-  .links a:hover{background:rgba(91,200,222,.12)}
+  .links a:hover{background:rgba(14,116,144,.12)}
   footer{max-width:860px;margin:14px auto 0;color:var(--text-dim);font-size:.8rem;line-height:1.6;text-align:center}
+
+  /* ── 귀여운 키트 (lighten.py 2026-12-08) — 통통한 단추·둥근 카드 ── */
+  .panel,.card{border-width:2px;border-radius:24px;box-shadow:0 4px 0 #e8ebf2}
+  .tab{border-width:2px;border-radius:16px;font-weight:800;box-shadow:0 3px 0 #e8ebf2;transition:transform .07s,box-shadow .07s}
+  .tab:active{transform:translateY(3px);box-shadow:none}
+  .tab[aria-pressed="true"],.tab.on,.tab.active{box-shadow:0 3px 0 #3361e0}
+  .tab.arcade{background:#ffb020;color:#fff;border-color:#ffb020;box-shadow:0 3px 0 #e0900a}
+  .tab.arcade:hover{color:#fff;filter:brightness(1.05)}
+  .btn{border-radius:16px;font-weight:900;transition:transform .07s,box-shadow .07s}
+  .btn:not(.ghost):not(:disabled){box-shadow:0 4px 0 #3361e0}
+  .btn.ghost{border-width:2px;box-shadow:0 4px 0 #e8ebf2}
+  .btn:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+  .choice{border-radius:16px;box-shadow:0 3px 0 #e8ebf2}
+  .choice.correct{box-shadow:0 3px 0 #58cc6a}
+  .choice.wrong{box-shadow:0 3px 0 #ff8a9a}
 </style>
 </head>
 <body>
