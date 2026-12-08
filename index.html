@@ -547,23 +547,41 @@ function drawAngleSymbol(c,x,y,sz,third){
 function drawIso(cv,S,opt){
   opt=opt||{};
   const {c,w,h}=fit(cv);
+  /* ── 보는 방향 (2026-12-08 바로잡음) ──
+     예전 그림은 앞면(z=0)이 오른쪽 아래, 옆면은 **왼쪽 면**(x=0)이 보였다 —
+     「↙ 앞(정면)」 글자는 왼쪽 아래를 가리켜 정면을 헷갈리게 했고, 우측면도에
+     나오는 오른쪽 면은 입체도에서 안 보였다.
+     지금은 교과서 등각투상도처럼 **정면 = 왼쪽 아래 면 · 우측면 = 오른쪽 아래 면 · 평면 = 윗면**.
+     x 는 오른쪽 아래로, z(안쪽)는 오른쪽 위로, y 는 위로 간다.
+     arrows: 'full'(정면 + 흐린 평면·우측면) · 'front'(정면만) · false(없음). */
+  const arrows = opt.arrows!==undefined ? opt.arrows : (opt.axis===false ? 'front' : 'full');
   const K=Math.cos(Math.PI/6), Ky=0.5;
-  const spanX=(S.w+S.d)*K, spanY=(S.w+S.d)*Ky+S.h;
-  const s=Math.max(5,Math.min((w-30)/spanX,(h-26)/spanY));
-  const cx=w/2+(S.d-S.w)*K*s/2, cy=h/2+((S.w+S.d)*Ky+S.h)*s/2-S.h*s*0;
-  const P=(x,y,z)=>[cx+(x-z)*K*s, cy-(y*s)-((x+z)*Ky*s)+ (S.d)*Ky*s*0];
-  // 중심 보정
+  const R=(x,y,z)=>[(x+z)*K, (x-z)*Ky - y];                  // 크기 1 기준 화면 좌표
+  const L=1.7;                                                 // 화살표 길이(칸)
+  /* [꼬리, 머리]. 등각 그림에서는 시선 방향(1,1,−1)으로 옮긴 점이 같은 자리에 찍히므로,
+     면 바로 앞에 머리를 두면 그 면 위에 겹쳐 그려진다. 그래서 머리를 입체의 **바깥 테두리
+     바로 밖**에 둔다 — 정면은 왼쪽 세로 모서리, 우측면은 뒤쪽(오른쪽) 세로 모서리,
+     평면은 뒤쪽 모서리. (예: 정면 머리 (0.6, h/2, −0.75) ≡ 정면 위 (−0.15, …) → 그림 왼쪽 밖) */
+  const a=0.75, m=0.6, hy=S.h/2;
+  const AR={
+    front:[[m,hy,-a-L],[m,hy,-a]],
+    top:  [[S.w/2,S.h+a+L,S.d-m],[S.w/2,S.h+a,S.d-m]],
+    right:[[S.w+a+L,hy,S.d-m],[S.w+a,hy,S.d-m]]
+  };
+  const used = arrows==='full' ? ['front','top','right'] : arrows ? ['front'] : [];
   let mnX=1e9,mxX=-1e9,mnY=1e9,mxY=-1e9;
-  for(let x=0;x<=S.w;x++)for(let y=0;y<=S.h;y++)for(let z=0;z<=S.d;z++){
-    const p=P(x,y,z); mnX=Math.min(mnX,p[0]);mxX=Math.max(mxX,p[0]);mnY=Math.min(mnY,p[1]);mxY=Math.max(mxY,p[1]);
-  }
-  const ax=(w-(mxX-mnX))/2-mnX, ay=(h-(mxY-mnY))/2-mnY;
-  const Q=(x,y,z)=>{const p=P(x,y,z);return [p[0]+ax,p[1]+ay];};
+  const grow=p=>{ mnX=Math.min(mnX,p[0]);mxX=Math.max(mxX,p[0]);mnY=Math.min(mnY,p[1]);mxY=Math.max(mxY,p[1]); };
+  for(let x=0;x<=S.w;x+=S.w)for(let y=0;y<=S.h;y+=S.h)for(let z=0;z<=S.d;z+=S.d) grow(R(x,y,z));
+  used.forEach(k=>grow(R(...AR[k][0])));
+  const padX=used.length?22:15, padY=used.length?16:13;       // 글자 자리
+  const s=Math.max(5,Math.min((w-2*padX)/(mxX-mnX),(h-2*padY)/(mxY-mnY)));
+  const ax=(w-(mxX-mnX)*s)/2-mnX*s, ay=(h-(mxY-mnY)*s)/2-mnY*s;
+  const Q=(x,y,z)=>{const p=R(x,y,z);return [p[0]*s+ax,p[1]*s+ay];};
 
   const list=[];
   for(let x=0;x<S.w;x++)for(let y=0;y<S.h;y++)for(let z=0;z<S.d;z++)
     if(has(S,x,y,z)) list.push([x,y,z]);
-  list.sort((a,b)=>((b[0]+b[2])-(a[0]+a[2])) || (a[1]-b[1]));   // 먼 것부터
+  list.sort((a,b)=>((a[0]-a[2]+a[1])-(b[0]-b[2]+b[1])));    // 먼 것부터 (보는 쪽 = +x · +y · −z)
 
   /* 칸마다 면 테두리를 그리면 표면이 격자 뼈대처럼 보여 솔리드가 아니라
      속 빈 서피스처럼 읽힌다. 면은 선 없이 칠하고, 선은 옆 칸에 같은 방향의
@@ -576,7 +594,7 @@ function drawIso(cv,S,opt){
   const seg=(a,b)=>{ c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); };
   const topAt  =(x,y,z)=> has(S,x,y,z) && !has(S,x,y+1,z);
   const frontAt=(x,y,z)=> has(S,x,y,z) && !has(S,x,y,z-1);
-  const leftAt =(x,y,z)=> has(S,x,y,z) && !has(S,x-1,y,z);
+  const rightAt=(x,y,z)=> has(S,x,y,z) && !has(S,x+1,y,z);
 
   /* ── 칠하기와 선 긋기를 **한 칸씩 번갈아** 한다 ──
      예전에는 모든 면을 먼저 칠하고 그 뒤에 모든 선을 한꺼번에 그었다.
@@ -598,7 +616,7 @@ function drawIso(cv,S,opt){
   list.forEach(([x,y,z])=>{
     if(topAt(x,y,z))   face([Q(x,y+1,z),Q(x+1,y+1,z),Q(x+1,y+1,z+1),Q(x,y+1,z+1)],"#f3ecd9");
     if(frontAt(x,y,z)) face([Q(x,y,z),Q(x+1,y,z),Q(x+1,y+1,z),Q(x,y+1,z)],"#e2d7bb");
-    if(leftAt(x,y,z))  face([Q(x,y,z),Q(x,y,z+1),Q(x,y+1,z+1),Q(x,y+1,z)],"#cfc2a3");
+    if(rightAt(x,y,z)) face([Q(x+1,y,z),Q(x+1,y,z+1),Q(x+1,y+1,z+1),Q(x+1,y+1,z)],"#cfc2a3");
 
     c.save();
     c.strokeStyle=INK; c.lineWidth=1.15; c.lineCap="round";
@@ -616,19 +634,45 @@ function drawIso(cv,S,opt){
       if(!frontAt(x,y+1,z)) seg(C,D);
       if(!frontAt(x-1,y,z)) seg(D,A);
     }
-    if(leftAt(x,y,z)){
-      const A=Q(x,y,z),B=Q(x,y,z+1),C=Q(x,y+1,z+1),D=Q(x,y+1,z);
-      if(!leftAt(x,y-1,z)) seg(A,B);
-      if(!leftAt(x,y,z+1)) seg(B,C);
-      if(!leftAt(x,y+1,z)) seg(C,D);
-      if(!leftAt(x,y,z-1)) seg(D,A);
+    if(rightAt(x,y,z)){
+      const A=Q(x+1,y,z),B=Q(x+1,y,z+1),C=Q(x+1,y+1,z+1),D=Q(x+1,y+1,z);
+      if(!rightAt(x,y-1,z)) seg(A,B);
+      if(!rightAt(x,y,z+1)) seg(B,C);
+      if(!rightAt(x,y+1,z)) seg(C,D);
+      if(!rightAt(x,y,z-1)) seg(D,A);
     }
     c.restore();
   });
-  if(opt.axis!==false){
-    c.fillStyle="#5b7286"; c.font="600 10.5px ui-monospace,monospace";
-    c.fillText("↙ 앞(정면)",8,h-8);
-  }
+
+  /* ── 바라보는 방향 화살표 — 방향만 알려 준다(모양·정답은 알려 주지 않음) ── */
+  const NAME={front:'정면',top:'평면',right:'우측면'};
+  used.slice().reverse().forEach(k=>{                         // 정면을 맨 위에
+    const main=k==='front';
+    const T=Q(...AR[k][0]), H=Q(...AR[k][1]);
+    const col=main?"#4a7dff":"#9aa6bd";
+    const ang=Math.atan2(H[1]-T[1],H[0]-T[0]), hl=main?9:7;
+    c.save();
+    c.strokeStyle=col; c.fillStyle=col; c.lineCap="round";
+    c.lineWidth=main?2.6:1.6;
+    if(!main) c.setLineDash([4,3]);
+    c.beginPath(); c.moveTo(T[0],T[1]);
+    c.lineTo(H[0]-Math.cos(ang)*hl*0.6,H[1]-Math.sin(ang)*hl*0.6); c.stroke();
+    c.setLineDash([]);
+    c.beginPath(); c.moveTo(H[0],H[1]);
+    c.lineTo(H[0]-hl*Math.cos(ang-0.45),H[1]-hl*Math.sin(ang-0.45));
+    c.lineTo(H[0]-hl*Math.cos(ang+0.45),H[1]-hl*Math.sin(ang+0.45));
+    c.closePath(); c.fill();
+    // 이름표 — 꼬리 바깥쪽
+    c.font=(main?"800 12.5px":"700 11px")+' "Malgun Gothic",sans-serif';
+    const tw=c.measureText(NAME[k]).width;
+    let lx=T[0]-Math.cos(ang)*6, ly=T[1]-Math.sin(ang)*6;
+    if(k==='front'){ lx-=tw; ly+=10; }
+    else if(k==='top'){ lx-=tw/2; ly-=4; }
+    else { lx+=2; ly+=12; }
+    lx=Math.max(2,Math.min(w-tw-2,lx)); ly=Math.max(12,Math.min(h-3,ly));
+    c.fillStyle=main?"#2f5fe0":"#7f8aa3"; c.fillText(NAME[k],lx,ly);
+    c.restore();
+  });
 }
 
 /* =========================================================
@@ -695,6 +739,34 @@ function distractShapes(S,n){
   }
   return out;
 }
+/* 입체도 「겉모습」 서명 — 3면도가 달라도 다른 곳이 뒤쪽에 가려진 칸뿐이면
+   등각 입체도는 똑같이 보인다. 도전 ①(도면→입체)의 보기가 둘 이상 똑같아 보이면
+   고를 수 없는 문제가 되므로, 보이는 겉면을 견준다(2026-12-08).
+   방법: 등각 그림은 작은 세모꼴 격자로 나뉜다. 세모마다 그 가운데로 보는 방향
+   (+x · +y · −z 쪽에서 들어오는 시선)을 따라 들어가 처음 닿는 면의 종류(윗면·정면·오른쪽 면)와
+   그 면이 놓인 자리(높이 / 앞뒤 / 좌우)를 적는다 — 이것이 같으면 그림도 같다.
+   (캔버스 픽셀로 견주면 가려진 칸을 그리는 순서 때문에 경계 한 줄이 달라져 믿을 수 없다.) */
+function isoSig(S){
+  const out=[], n=S.w+S.h+S.d+2, st=1/64;
+  for(let u=-1;u<=S.w+S.d+1;u++) for(let v=-2*S.h-S.d-3;v<=S.w+3;v++) for(const side of [-1,1]){
+    // 세로 변 (u, v..v+2), 꼭짓점은 왼쪽(u-1, v+1) 또는 오른쪽(u+1, v+1) — 무게중심
+    if((v-u)&1) continue;                         // 격자 꼭짓점은 u·v 홀짝이 같다
+    const cu=u+side/3, cv=v+1;
+    const Y=n;                                   // 보는 쪽 바깥에서 출발
+    let x=(cu+cv+2*Y)/2, y=Y, z=(cu-cv-2*Y)/2, hit=null;
+    for(let t=0;t<n*2*64;t++){
+      const px=Math.floor(x),py=Math.floor(y),pz=Math.floor(z);
+      x-=st; y-=st; z+=st;
+      const qx=Math.floor(x),qy=Math.floor(y),qz=Math.floor(z);
+      if((qx!==px||qy!==py||qz!==pz) && has(S,qx,qy,qz)){
+        hit = qy!==py ? "t"+(qy+1) : qx!==px ? "r"+(qx+1) : "f"+qz; break;
+      }
+      if(y<-1) break;
+    }
+    if(hit) out.push(u+","+v+","+side+":"+hit);
+  }
+  return out.join("|");
+}
 
 /* =========================================================
    퀴즈 엔진
@@ -711,7 +783,9 @@ function makeQuestion(type){
   if(type===QTYPES.ANGLE) return makeAngleQ();
   const S=randomShape(3,3,3);
   if(type===QTYPES.TO_SOLID){
-    const wrongs=distractShapes(S,3);
+    const seenIso=new Set([isoSig(S)]), wrongs=[];
+    distractShapes(S,8).forEach(m=>{ if(wrongs.length>=3) return;
+      const g=isoSig(m); if(!seenIso.has(g)){ seenIso.add(g); wrongs.push(m); } });
     if(wrongs.length<3) return makeQuestion(type);
     const opts=shuffle([{S,ok:true},...wrongs.map(m=>({S:m,ok:false}))]);
     return {type,S,opts,answer:opts.findIndex(o=>o.ok),
